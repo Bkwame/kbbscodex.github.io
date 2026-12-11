@@ -15,7 +15,7 @@ import { themeInitScript } from "@/components/theme-toggle";
 
 function NotFoundComponent() {
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-3xl flex-col items-center justify-center px-5 text-center">
+    <div className="mx-auto flex min-h-[60vh] max-w-4xl flex-col items-center justify-center px-5 text-center">
       <p className="font-mono text-sm text-muted-foreground">404</p>
       <h1 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-ink">
         Page not found
@@ -37,7 +37,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   return (
-    <div className="mx-auto flex min-h-[60vh] max-w-3xl flex-col items-center justify-center px-5 text-center">
+    <div className="mx-auto flex min-h-[60vh] max-w-4xl flex-col items-center justify-center px-5 text-center">
       <p className="font-mono text-sm text-muted-foreground">error</p>
       <h1 className="mt-3 font-serif text-2xl font-semibold tracking-tight text-ink">
         Something broke loading this page.
@@ -85,9 +85,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-      { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "icon", type: "image/svg+xml", href: "/kbb-favicon.svg" },
+      { rel: "icon", type: "image/png", sizes: "64x64", href: "/kbb-favicon-64.png" },
+      { rel: "icon", type: "image/png", sizes: "32x32", href: "/kbb-favicon-32.png" },
+      { rel: "apple-touch-icon", href: "/kbb-apple-touch-icon.png" },
       {
         rel: "alternate",
         type: "application/rss+xml",

@@ -46,8 +46,9 @@
 
 :root {
   --radius: 0.5rem;
-  /* Reading width for post text (about 70 characters per line) */
-  --measure: 38rem;
+  /* Width of post text. 100% = the same width as the page frame (max-w-4xl) and the
+     figures, so text, images and pages line up. Set e.g. 38rem for a narrower column. */
+  --measure: 100%;
 
   /* Calm warm-paper light theme */
   --background: oklch(0.985 0.005 95);
@@ -157,7 +158,7 @@
   font-family: var(--font-serif);
   font-size: 1.0625rem;
   line-height: 1.75;
-  max-width: 65ch;
+  max-width: 100%;
 }
 .prose h1,
 .prose h2,

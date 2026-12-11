@@ -1,7 +1,7 @@
 export function SiteFooter() {
   return (
     <footer className="mt-24 border-t border-border/60">
-      <div className="mx-auto flex max-w-3xl flex-col items-start justify-between gap-3 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center">
+      <div className="mx-auto flex max-w-4xl flex-col items-start justify-between gap-3 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center">
         <p>
           © {new Date().getFullYear()} · kbb's codex.
         </p>

@@ -16,7 +16,7 @@ export const Route = createFileRoute("/tags/")({
 function TagsPage() {
   const tags = getAllTags();
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-16 pt-12 sm:pt-16">
+    <div className="mx-auto max-w-4xl px-5 pb-16 pt-12 sm:pt-16">
       <header className="mb-10">
         <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Tags</p>
         <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-ink">

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/")({
 function Home() {
   const recent = getAllPostMeta().slice(0, 5);
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-16 pt-12 sm:pt-20">
+    <div className="mx-auto max-w-4xl px-5 pb-16 pt-12 sm:pt-20">
       <section className="mb-14">
         <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           Learning bioinformatics, in bits and kmers.

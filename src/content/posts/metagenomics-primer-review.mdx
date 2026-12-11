@@ -1,0 +1,176 @@
+---
+title: "Analysis of metagenomic data: a practical walkthrough from sample to insight"
+date: 2026-12-11
+tags: [bioinformatics, metagenomics, microbiome, papers]
+summary: "Notes on the Nature Reviews Methods Primer by Liu, Rodriguez, Munteanu and colleagues (2025): how a metagenomics study goes from a scoop of soil or stool to taxonomic and functional profiles, and where it can quietly go wrong."
+---
+
+import fig1 from "../images/metagenomics-fig1-two-halves-pipeline.png";
+import fig2 from "../images/metagenomics-fig2-wet-lab-bias.png";
+import fig3 from "../images/metagenomics-fig3-assembly-binning.png";
+import fig4 from "../images/metagenomics-fig4-taxonomic-profiling.png";
+import fig5 from "../images/metagenomics-fig5-functional-analysis.png";
+import fig6 from "../images/metagenomics-fig6-low-biomass-host-dna.png";
+
+I decided to explore the messier world of genomics, more commonly known as metagenomics, which in plain terms are whole microbial communities. I looked at a review paper that observed some best practices of doing metagenomics spanning from the wet lab (experimental phase) to the dry lab (bioinformatics analysis).
+
+The paper is [Analysis of metagenomic data](https://doi.org/10.1038/s43586-024-00376-6) by Shaopeng Liu, Judith Rodriguez, Viorel Munteanu and a long list of colleagues, published in *Nature Reviews Methods Primers* in 2025 [1]. It is a primer, meaning a guide to how the whole field works, from collecting a sample to making sense of the sequences.
+
+## A few words first
+
+| Term | What it means |
+|---|---|
+| **Metagenomics** | Study, by sequencing, of all of the DNA in a sample (soil, water, stool, blood) at once, instead of isolating one organism at a time. |
+| **Shotgun sequencing** | Breaking the DNA into random fragments and sequencing them, so reads come from all over every genome. |
+| **Amplicon sequencing** | Amplify and sequence one marker gene (such as 16S or 18S rRNA) to see who is there. |
+| **Read** | One sequenced fragment. Short reads (Illumina) are typically 50 to 600 bp while long reads (Nanopore, PacBio) can reach hundreds of kilobases. |
+| **k-mer** | A substring of length *k* taken from a read. Much of metagenomics is counting and comparing k-mers. |
+| **Contig** | A longer sequence stitched together from overlapping reads. |
+| **Binning** | Grouping contigs that probably come from the same organism. |
+| **MAG** | Metagenome-assembled genome, a bin that looks like a nearly complete genome. |
+| **Taxonomic profile** | A list of who is in the sample and in what proportions. |
+| **Functional profile** | A list of what the community can do based on observed genes, enzymes and pathways. |
+| **Low biomass** | A sample with very little microbial DNA, where contamination can easily outnumber the real signal. |
+
+## The big picture
+
+A metagenomics study is a pipeline with two halves, and the primer's main message is that both halves have to be designed together.
+
+1. **The wet lab half:** study design, sample collection, storage, DNA extraction, library preparation and sequencing.
+2. **The computational half:** quality control, assembly, binning, taxonomic profiling and functional analysis.
+
+<figure>
+  <img src={fig1} alt="Flowchart of a metagenomics study in two halves. Wet lab: study design, sampling, storage, DNA extraction, library prep and sequencing, each marked as a point where bias can enter. Raw reads then flow into the computational half: quality control, assembly, binning, taxonomic profiling and functional analysis, with a dashed shortcut showing that read-based profiling can skip assembly." />
+  <figcaption>Figure 1. A metagenomics study is a pipeline with two halves. Created based on the ideas in Liu et al. (2025).</figcaption>
+</figure>
+
+Every step in the first half can introduce bias that no amount of clever computing in the second half can undo.
+
+## The wet lab half: where bias creeps in
+
+**Study design comes first.** The authors walk through observational, cross-sectional, case–control and longitudinal designs, and randomized controlled trials as the gold standard for causal claims. They also stress doing a power analysis before collecting anything, using effect sizes from pilot studies or the literature, so you know how many samples you actually need.
+
+**Sampling depends on the source.** For the human gut, faecal samples dominate because they are easy to collect and full of bacteria, and freezing fresh stool is still the gold standard. Air samples are hard because there is so little biomass; soil and water vary with depth, season and location. The general advice is to keep the sampling strategy consistent and to collect negative controls (swabs of equipment, air or nearby surfaces).
+
+**Storage matters more than I expected.** The gold standard is snap-freezing in liquid nitrogen and storing at −80 °C. When that isn't possible in the field, preservation buffers (RNAlater, EDTA, ethanol-based stabilizers) are used, but the choice of stabilizer, storage time and temperature can all shift which taxa you end up seeing. Repeated freeze–thaw cycles are especially sneaky, because they can bias results towards bacteria that are harder to break open.
+
+**DNA extraction may be the single biggest source of variability.** Different lysis methods break open different microbes with different efficiency. Bead-beating is recommended for short-read sequencing because it cracks tough Gram-positive bacteria and fungi, while enzymatic lysis suits long-read sequencing because bead-beating shears DNA into short pieces. The authors note that, across many benchmarking studies, no single extraction kit has come out as best for everything.
+
+**Short reads versus long reads.** Illumina gives cheap, accurate short reads (around 0.1% error). Nanopore and PacBio give long reads that span repeats and capture context, such as which mobile element an antibiotic resistance gene sits on, but Nanopore's per-base error rate is higher (the primer quotes 4–10%) and long reads cost several times more per gigabyte. Hybrid approaches that combine both are a popular compromise.
+
+<figure>
+  <img src={fig2} alt="Table of five wet lab steps with what can go wrong and what the primer advises: study design (power analysis, record metadata), sampling (consistent protocol, negative controls), storage (snap-freeze at −80 °C, avoid freeze–thaw), DNA extraction (bead-beating for short reads, enzymatic lysis for long reads) and sequencing (short reads accurate but little context, long reads span repeats but cost more; hybrid designs)." />
+  <figcaption>Figure 2. Where bias creeps in during the wet lab half, and what the primer advises. Created based on the ideas in Liu et al. (2025).</figcaption>
+</figure>
+
+## The computational half
+
+### Quality control
+
+After demultiplexing (splitting pooled samples back apart by their barcodes), reads are checked and cleaned. Reads with a Phred score below 30 tend to carry sequencing errors, PCR artefacts and adapter sequences, and tools like FastQC, Trimmomatic and BBTools are used to deal with them. Long reads have their own tools (NanoFilt, LongQC), and host or contaminant reads are removed with tools such as KneadData or DeconSeq.
+
+### Assembly and binning
+
+Assembling a metagenome is like assembling thousands of jigsaw puzzles that have been mixed into one box, with some puzzles missing most of their pieces. Most short-read assemblers, such as metaSPAdes [3] and MEGAHIT [4], build a **de Bruijn graph** of k-mers. They differ in temperament: metaSPAdes smooths over errors and strain differences aggressively to produce longer contigs, while MEGAHIT is more conservative and gives more fragmented assemblies. For long reads there are metaFlye, hifiasm-meta and metaMDBG.
+
+One detail I liked: resolving several closely related strains in one sample is an NP-hard problem. In plain terms, no efficient exact algorithm is likely to exist, so every practical tool uses heuristics that can miss strains or produce mosaics of strains that don't exist.
+
+Contigs then get **binned**, grouped by similar coverage and similar k-mer composition, on the assumption that contigs from the same genome look alike on both counts. MetaBAT, CONCOCT and the neural-network-based VAMB are the examples the primer gives. Bins that look like nearly complete genomes become MAGs.
+
+<figure>
+  <img src={fig3} alt="Four-step diagram: mixed short reads from three genomes; assembly of overlapping k-mers into a de Bruijn graph, with a branch where strains differ, and longer contigs; binning of contigs into three clusters by coverage and k-mer composition; and three ring-shaped metagenome-assembled genomes." />
+  <figcaption>Figure 3. From mixed reads to genomes: assembly and binning. Schematic, not real data. Created based on the ideas in Liu et al. (2025).</figcaption>
+</figure>
+
+### Taxonomic profiling: who is there?
+
+The primer splits methods into three families.
+
+- **Alignment-based.** Align reads to reference genomes or marker genes. MEGAN assigns each read to the lowest common ancestor of all the references it matches. Marker-gene tools such as MetaPhlAn shrink the reference dramatically: the primer notes that the RefSeq dataset (9.8 TB) comes down to a MetaPhlAn database of 10.41 GB. MetaPhlAn 4 [5] can also add marker genes from MAGs, so uncharacterized species can be counted too.
+- **Alignment-free (k-mer based).** Compare k-mers from reads with k-mers from references, which is much faster. Kraken [6] is the classic example. Because Kraken's majority vote struggles at fine taxonomic levels, Bracken [7] was built on top to redistribute reads probabilistically and get better species-level abundances. Sketching tools like sourmash go further by comparing small "signatures" of k-mers instead of all of them.
+- **Hybrid.** Combine a fast k-mer step with alignment to get both speed and accuracy.
+
+<figure>
+  <img src={fig4} alt="Three methods for taxonomic profiling. Alignment-based: a read matching two references is assigned to their lowest common ancestor; marker databases shrink RefSeq (9.8 TB) to 10.41 GB. Alignment-free: a read is cut into k-mers that vote for a species in a k-mer database. Hybrid: a fast k-mer filter narrows the candidates before alignment confirms them. All feed a taxonomic profile bar showing species proportions and unassigned reads." />
+  <figcaption>Figure 4. Three families of taxonomic profiling methods. Created based on the ideas in Liu et al. (2025).</figcaption>
+</figure>
+
+On read length, the primer leans on a benchmark of 11 classifiers [8]: long-read classifiers generally beat short-read ones, short reads produced more false positives at low abundance, and long-read methods could detect species at 0.1% abundance with high precision in PacBio HiFi data. Read quality still matters, though. Long-read datasets with lots of reads shorter than 2 kb did worse.
+
+### Functional analysis: what can they do?
+
+This was the part I found most interesting. The Human Microbiome Project showed that **what a community can do is more conserved across people than who is in it** [2]. Two healthy guts can contain quite different species but carry out much the same functions. That is a strong argument for moving from "who is there?" to "what are they doing?".
+
+The functional workflow is:
+
+1. **Gene prediction**: find likely protein-coding genes (open reading frames) in reads or contigs. Prodigal and MetaGeneAnnotator are widely used; benchmarks favour *ab initio* finders, but there is no agreed gold standard.
+2. **Annotation**: assign functions by comparing to databases such as KEGG, COG, Pfam and UniProt, using tools like eggNOG-mapper, DIAMOND and InterProScan. Deep learning tools like DeepFRI add structural information.
+3. **Profiling and pathways**: quantify known genes and reconstruct pathways, for example with HUMAnN [9].
+
+<figure>
+  <img src={fig5} alt="Functional analysis workflow: gene prediction marks genes on a contig; annotation matches them to KEGG, COG, Pfam or UniProt, with some left as unknown function; profiling rebuilds pathways, for example with HUMAnN. Below, an illustrative comparison of three people whose species make-up differs widely while their functional make-up is nearly the same." />
+  <figcaption>Figure 5. From genes to pathways, and why function is often more stable than taxonomy. Illustrative numbers. Created based on the ideas in Liu et al. (2025).</figcaption>
+</figure>
+
+The honest caveat here: a significant fraction of microbial genes still cannot be assigned a function at all.
+
+## Where metagenomics is being used
+
+The applications section is broad. A few examples include:
+
+- **Disease associations.** Fewer butyrate-producing bacteria in type 2 diabetes, disrupted amino acid metabolism pathways in major depressive disorder, and altered oral and gut microbiomes in rheumatoid arthritis.
+- **Clinical diagnosis.** Metagenomics can catch infections that culture misses, such as culture-negative sepsis, pneumonia and meningitis, and can read the **resistome** (the set of antibiotic resistance genes) to guide treatment. It has been slow to enter routine practice because of cost, turnaround time, regulation and a lack of standardization.
+- **Surveillance.** Culture-free detection of known and new pathogens in sewage, water, soil and air, strain tracking during hospital outbreaks, and a role in the One Health approach that links human, animal and environmental health.
+- **Environment and agriculture.** Nutrient cycling, bioremediation of pollutants, and finding soil microbes that could become biofertilizers and reduce chemical fertilizer use.
+
+## Things to be careful about
+
+<figure>
+  <img src={fig6} alt="Three bars showing the share of sequenced DNA from microbes, host and contamination: a stool sample that is almost all microbial; a milk sample that can be up to 95% host DNA; and a low-biomass sample where kit contamination makes up most reads. Below, the recommended controls: sampling blanks, extraction blanks and no-template controls." />
+  <figcaption>Figure 6. The same contamination means very different things in different samples. Illustrative numbers, except the 95% host DNA quoted in the primer. Created based on the ideas in Liu et al. (2025).</figcaption>
+</figure>
+
+- **Low-biomass samples can be a trap.** The cautionary tale is the placenta. Several studies reported a placental microbiome, but later work comparing samples against contamination controls concluded that the signal was most likely contamination [10]. Kit reagents carry small amounts of bacterial DNA, and when the real signal is tiny, that background can look like a microbiome. Sampling blanks, extraction blanks and no-template controls are not optional; the RIDE checklist is a good starting point [11].
+- **Host DNA can swamp the microbes.** Samples like milk can be up to 95% host DNA, so you sequence a lot and learn little. Host depletion helps, but it can introduce its own bias.
+- **Limits of detection are real.** *Clostridioides difficile* can make up less than 3% of the stool microbiome in active infection, so untargeted sequencing would need to go extremely deep to find it reliably. The authors expect clinical use to keep relying on targeted enrichment for now.
+- **Reference databases disagree.** RefSeq, Ensembl and PATRIC can label the same species differently, and some species appear in only one of them [12]. The advice: use a recent, regularly updated database (RefSeq or GTDB), stick with one throughout a study, and be careful comparing results built on different databases.
+- **Much of every sample stays unexplained.** A large share of reads still can't be assigned to any known organism.
+- **Confounders everywhere.** Diet, lifestyle, host genetics, geography, storage time and extraction batch can all shape the profile. Recording extraction batches and using them as covariates is a simple habit that helps.
+
+## Key takeaway
+
+> **In metagenomics, the result is only as good as the weakest step in the pipeline, and the weakest steps are usually in the wet lab, not the code.**
+
+The way I'd put it in a few lines:
+
+1. **Design the experiment and the analysis together.** Sampling, storage, extraction and sequencing choices decide what your software can ever see.
+2. **Controls are data.** Negative controls, mock communities and documented metadata are what let you tell a real signal from contamination, especially in low-biomass samples.
+3. **Match the method to the question.** Marker-gene and k-mer tools are fast for "who is there?", assembly and MAGs find new organisms, long reads resolve repeats and context, and functional profiling often tells a more consistent story than taxonomy alone.
+4. **Be explicit about references and versions.** Pick one up-to-date database and stick with it, because database choice alone can change your answer.
+5. **The field is moving towards standards and shared benchmarks** (CAMI [13], MetaSUB, NMDC) and towards function-based questions, which is where I think the most interesting work will be.
+
+## My takeaway
+
+What I appreciate about this primer is that it doesn't pretend the computational half is the hard part. It is hard, but most of the ways a metagenomics study can fail happen before any read is generated.
+
+It is also a good reference to keep open. Supplementary Table 3 lists commonly used tools for each analysis step, and Tables 1 to 3 list public repositories, reference databases and standardization initiatives, which is handy when you're trying to decide where to start.
+
+Yeah so that's it for this one. If I got something wrong or you have something to add or share, [open an issue on the site's GitHub](https://github.com/Bkwame/kbbscodex.github.io/issues) and let me know.
+
+See you on the next one.
+
+## Key references
+
+1. Liu S, Rodriguez JS, Munteanu V, et al. Analysis of metagenomic data. *Nature Reviews Methods Primers*. 2025;5:5. [doi:10.1038/s43586-024-00376-6](https://doi.org/10.1038/s43586-024-00376-6).
+2. The Human Microbiome Project Consortium (Huttenhower C, et al.). Structure, function and diversity of the healthy human microbiome. *Nature*. 2012;486:207-214. [doi:10.1038/nature11234](https://doi.org/10.1038/nature11234).
+3. Nurk S, Meleshko D, Korobeynikov A, Pevzner PA. metaSPAdes: a new versatile metagenomic assembler. *Genome Research*. 2017;27:824-834. [doi:10.1101/gr.213959.116](https://doi.org/10.1101/gr.213959.116).
+4. Li D, Liu C-M, Luo R, Sadakane K, Lam T-W. MEGAHIT: an ultra-fast single-node solution for large and complex metagenomics assembly via succinct de Bruijn graph. *Bioinformatics*. 2015;31:1674-1676. [doi:10.1093/bioinformatics/btv033](https://doi.org/10.1093/bioinformatics/btv033).
+5. Blanco-Míguez A, et al. Extending and improving metagenomic taxonomic profiling with uncharacterized species using MetaPhlAn 4. *Nature Biotechnology*. 2023. [doi:10.1038/s41587-023-01688-w](https://doi.org/10.1038/s41587-023-01688-w).
+6. Wood DE, Salzberg SL. Kraken: ultrafast metagenomic sequence classification using exact alignments. *Genome Biology*. 2014;15:R46. [doi:10.1186/gb-2014-15-3-r46](https://doi.org/10.1186/gb-2014-15-3-r46).
+7. Lu J, Breitwieser FP, Thielen P, Salzberg SL. Bracken: estimating species abundance in metagenomics data. *PeerJ Computer Science*. 2017;3:e104. [doi:10.7717/peerj-cs.104](https://doi.org/10.7717/peerj-cs.104).
+8. Portik DM, Brown CT, Pierce-Ward NT. Evaluation of taxonomic classification and profiling methods for long-read shotgun metagenomic sequencing datasets. *BMC Bioinformatics*. 2022;23:541. [doi:10.1186/s12859-022-05103-0](https://doi.org/10.1186/s12859-022-05103-0).
+9. Abubucker S, et al. Metabolic reconstruction for metagenomic data and its application to the human microbiome. *PLoS Computational Biology*. 2012;8:e1002358. [doi:10.1371/journal.pcbi.1002358](https://doi.org/10.1371/journal.pcbi.1002358).
+10. de Goffau MC, et al. Human placenta has no microbiome but can contain potential pathogens. *Nature*. 2019;572:329-334. [doi:10.1038/s41586-019-1451-5](https://doi.org/10.1038/s41586-019-1451-5).
+11. Eisenhofer R, et al. Contamination in low microbial biomass microbiome studies: issues and recommendations. *Trends in Microbiology*. 2019;27:105-117. [doi:10.1016/j.tim.2018.11.003](https://doi.org/10.1016/j.tim.2018.11.003).
+12. Loeffler C, et al. Improving the usability and comprehensiveness of microbial databases. *BMC Biology*. 2020;18:37. [doi:10.1186/s12915-020-00769-4](https://doi.org/10.1186/s12915-020-00769-4).
+13. Meyer F, et al. Critical Assessment of Metagenome Interpretation: the second round of challenges. *Nature Methods*. 2022;19:429-440. [doi:10.1038/s41592-022-01431-4](https://doi.org/10.1038/s41592-022-01431-4).

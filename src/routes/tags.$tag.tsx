@@ -21,7 +21,7 @@ export const Route = createFileRoute("/tags/$tag")({
     };
   },
   notFoundComponent: () => (
-    <div className="mx-auto max-w-3xl px-5 py-24 text-center">
+    <div className="mx-auto max-w-4xl px-5 py-24 text-center">
       <h1 className="font-serif text-2xl font-semibold text-ink">No posts for this tag yet</h1>
       <Link to="/tags" className="mt-4 inline-block text-sm text-primary hover:underline">
         Back to all tags
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/tags/$tag")({
     </div>
   ),
   errorComponent: ({ error }) => (
-    <div className="mx-auto max-w-3xl px-5 py-24 text-center">
+    <div className="mx-auto max-w-4xl px-5 py-24 text-center">
       <h1 className="font-serif text-2xl font-semibold text-ink">Something went wrong</h1>
       <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
     </div>
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/tags/$tag")({
 function TagPage() {
   const { posts, tag } = Route.useLoaderData();
   return (
-    <div className="mx-auto max-w-3xl px-5 pb-16 pt-12 sm:pt-16">
+    <div className="mx-auto max-w-4xl px-5 pb-16 pt-12 sm:pt-16">
       <header className="mb-10">
         <Link
           to="/tags"

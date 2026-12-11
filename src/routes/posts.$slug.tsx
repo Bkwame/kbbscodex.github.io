@@ -28,7 +28,7 @@ export const Route = createFileRoute("/posts/$slug")({
     };
   },
   notFoundComponent: () => (
-    <div className="mx-auto max-w-3xl px-5 py-24 text-center">
+    <div className="mx-auto max-w-4xl px-5 py-24 text-center">
       <h1 className="font-serif text-2xl font-semibold text-ink">Post not found</h1>
       <Link to="/posts" className="mt-4 inline-block text-sm text-primary hover:underline">
         Back to archive
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/posts/$slug")({
     </div>
   ),
   errorComponent: ({ error }) => (
-    <div className="mx-auto max-w-3xl px-5 py-24 text-center">
+    <div className="mx-auto max-w-4xl px-5 py-24 text-center">
       <h1 className="font-serif text-2xl font-semibold text-ink">Couldn't load this post</h1>
       <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
     </div>
@@ -47,9 +47,9 @@ function PostPage() {
   const { post } = Route.useLoaderData();
   const Body = getPostBySlug(post.slug)!.Component;
   return (
-    // Wide layout: text stays at a comfortable reading width (--measure), while figures
-    // break out to the full article width. See ".prose-wide" in styles.css.
-    <article className="mx-auto max-w-5xl px-5 pb-20 pt-10 [container-type:inline-size] sm:pt-14">
+    // One width for the whole site: text and figures both fill the article width
+    // (max-w-4xl, the same as every other page). See "--measure" in styles.css.
+    <article className="mx-auto max-w-4xl px-5 pb-20 pt-10 [container-type:inline-size] sm:pt-14">
       <div className="mx-auto max-w-[var(--measure)]">
       <Link
         to="/posts"

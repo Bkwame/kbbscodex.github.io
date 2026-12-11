@@ -13,12 +13,16 @@ const navLinks: { to: "/" | "/posts" | "/tags" | "/about"; label: string; exact?
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4 sm:px-5">
-        <Link
-          to="/"
-          className="shrink-0 whitespace-nowrap font-serif text-[1.05rem] font-semibold tracking-tight text-ink hover:text-primary transition-colors"
-        >
-          kbb's codex
+      <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-3 px-4 sm:px-5">
+        <Link to="/" aria-label="kbb's codex, home" className="inline-flex shrink-0 items-center">
+          {/* Transparent logo, so the page background shows through in both themes.
+              Light mode shows dark "CODEX" lettering; dark mode swaps in the light version. */}
+          <img src="/kbb-codex-transparent.svg" alt="kbb's codex" className="h-14 w-auto dark:hidden" />
+          <img
+            src="/kbb-codex-transparent-light.svg"
+            alt="kbb's codex"
+            className="hidden h-14 w-auto dark:block"
+          />
         </Link>
         <nav className="flex items-center gap-0.5 text-sm sm:gap-1">
           {navLinks.map((l) => (
